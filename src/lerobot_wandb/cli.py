@@ -663,6 +663,25 @@ def cmd_rollout_upload(args: argparse.Namespace) -> None:
             )
 
 
+def cmd_groot_video(args: argparse.Namespace) -> None:
+    import subprocess
+
+    worker = Path(__file__).with_name("groot") / "video.py"
+    command = [
+        args.groot_python,
+        str(worker),
+        "--config",
+        str(args.config),
+        "--checkpoint",
+        str(args.checkpoint),
+        "--output",
+        str(args.output),
+    ]
+    if args.step is not None:
+        command.extend(("--step", str(args.step)))
+    subprocess.run(command, check=True)
+
+
 def _add_upload_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--root", type=Path, required=True, help="Local directory to upload.")
     parser.add_argument("--entity", default=None, help="W&B entity. Defaults to your W&B default entity.")
@@ -817,6 +836,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="How many episodes the operator judged successful. Not auto-detected.",
     )
     rollout_upload_parser.set_defaults(func=cmd_rollout_upload)
+
+    from .groot.video import add_video_arguments
+
+    groot = resource_subparsers.add_parser("groot", help="Visualize GR00T imitation learning.")
+    video = groot.add_subparsers(dest="action", required=True).add_parser(
+        "video", help="Preview one checkpoint."
+    )
+    add_video_arguments(video)
+    video.add_argument(
+        "--groot-python", required=True, help="Python executable in the native GR00T environment"
+    )
+    video.set_defaults(func=cmd_groot_video)
 
     return parser
 
