@@ -1,0 +1,6 @@
+{
+  "mjcf": "./mujoco_menagerie/robotstudio_so101/so101.xml",
+  "joint_names": ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"],
+  "scale": [1, 1, 1, 1, 1, 1],
+  "offset": [0, 0, 0, 0, 0, 0]
+}
