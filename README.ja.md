@@ -379,6 +379,12 @@ uv pip install --python .venv/bin/python -e '.[test]'
 
 LeRobot がない環境では LeRobot 依存テストを skip します。compatibility CI は対応する upstream release をインストールしてからテストします。build check では wheel が `lerobot_wandb/*` と `lerobot-wandb` console entry point だけを所有していることも確認します。
 
+## GR00Tの学習中にお手本と予測を見比べる
+
+指定した学習ステップごとに、左にお手本のSO-101、右にその時点のGR00Tが予測したSO-101を並べた動画を記録できます。毎回同じ評価エピソードを使い、視点と再生速度をそろえます。W&Bでは学習中のRunの `valid/trajectory_video` を開くと、lossと同じ学習ステップで動きを見比べられます。
+
+[N1.5・N1.7の設定とプレビュー手順](./examples/groot/README.ja.md)
+
 ## 移行履歴
 
 このリポジトリは [guchengwei/lerobot](https://github.com/guchengwei/lerobot) の source commit `ebdc227057056e077f90fa10155fd505fa53989d` から、[issue #46](https://github.com/guchengwei/lerobot/issues/46) に基づいて切り出しました。元 fork から持ってきた範囲と、意図的に残した fork 固有機能は [MIGRATION.md](./MIGRATION.md) に記載しています。

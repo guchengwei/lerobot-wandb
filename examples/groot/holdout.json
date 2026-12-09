@@ -1,0 +1,6 @@
+{
+  "version": "1.7",
+  "holdout": "./heldout_dataset",
+  "episode": 0,
+  "calibration": "./calibration.json"
+}

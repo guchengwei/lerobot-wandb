@@ -375,6 +375,12 @@ uv pip install --python .venv/bin/python -e '.[test]'
 
 LeRobot-dependent tests are skipped when LeRobot is absent. Compatibility CI installs supported upstream releases before running those tests. Build checks also verify that the wheel owns only `lerobot_wandb/*` and the `lerobot-wandb` console entry point.
 
+## Compare a held-out SO-101 demonstration during GR00T training
+
+At each chosen training step, replay the recorded arm and gripper on the left and the model's predicted joint targets on the right. Both panels use the same camera and episode clock. The trainer logs one MP4 as `valid/trajectory_video` in its active W&B run beside the training metrics.
+
+[Set up and preview the video for N1.5 or N1.7](./examples/groot/README.md).
+
 ## Migration history
 
 This repository was extracted from [guchengwei/lerobot](https://github.com/guchengwei/lerobot) at source commit `ebdc227057056e077f90fa10155fd505fa53989d` as part of [issue #46](https://github.com/guchengwei/lerobot/issues/46). See [MIGRATION.md](./MIGRATION.md) for the exact source boundary and the fork-specific behavior intentionally left behind.
