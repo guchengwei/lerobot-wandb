@@ -6,11 +6,11 @@
 
 ![LeRobot and W&B workflow overview](./assets/wandb-workflow-overview-en.jpg)
 
-The diagram shows the full LeRobot and W&B workflow. `lerobot-wandb` handles the Artifact steps around recording, training, and rollout; the robot-facing commands remain standard LeRobot commands. An optional GR00T path, [documented below](#compare-a-held-out-so-101-demonstration-during-gr00t-training), logs a side-by-side SO-101 video on the training Run. That video is Run media, not an Artifact step in this diagram.
+The diagram shows the full LeRobot and W&B workflow. `lerobot-wandb` handles the Artifact steps around recording, training, and rollout; the robot-facing commands remain standard LeRobot commands. GR00T training can also save a side-by-side SO-101 video on the training Run. That step is outside this diagram. The steps are in [Compare a held-out SO-101 demonstration during GR00T training](#compare-a-held-out-so-101-demonstration-during-gr00t-training).
 
 ## What it is
 
-`lerobot-wandb` is a companion CLI for an existing LeRobot installation. It adds Artifact transfer and validation around a normal LeRobot workflow rather than replacing LeRobot itself.
+`lerobot-wandb` is a companion CLI for an existing LeRobot installation. It adds Artifact transfer and validation around a normal LeRobot workflow. LeRobot itself is left unchanged.
 
 It can:
 
@@ -40,7 +40,7 @@ LeRobot continues to own robot control, recording, training, and policy executio
 | Publish rollout results | `lerobot-wandb rollout upload` | `lerobot-wandb` |
 | Preview a GR00T checkpoint on a held-out SO-101 episode | `lerobot-wandb groot video` | `lerobot-wandb` |
 
-The handoff between the two tools is a local directory. W&B stores completed Artifacts; it is not part of the robot control loop.
+The two tools pass a local directory between them. W&B stores completed Artifacts. The robot control loop stays in LeRobot.
 
 ## Requirements
 
@@ -153,7 +153,7 @@ lerobot-wandb model upload \
   --alias candidate
 ```
 
-LeRobot creates the W&B training Run and logs its training metrics. LeRobot 0.6.1 can also upload checkpoint Artifacts, but those are checkpoint snapshots rather than the complete policy directory used by the rest of this workflow. This example disables that upload and publishes `$POLICY_ROOT` with `lerobot-wandb` instead.
+LeRobot creates the W&B training Run and logs its training metrics. LeRobot 0.6.1 can also upload checkpoint Artifacts. Those Artifacts are checkpoint snapshots. The rest of this workflow uses the complete policy directory. This example turns the checkpoint upload off and publishes `$POLICY_ROOT` with `lerobot-wandb`.
 
 Checkpoint layouts vary by policy and training configuration. Confirm the actual LeRobot output path before uploading a model.
 
@@ -248,7 +248,7 @@ lerobot-train \
   --policy.push_to_hub=false
 ```
 
-This is a normal LeRobot training run. The `--wandb.*` flags use LeRobot's built-in W&B integration to log the Run and metrics to `$WANDB_ENTITY/$WANDB_PROJECT`. LeRobot 0.6.1 can also upload checkpoint Artifacts, but a standard checkpoint Artifact contains the weights, not the full policy directory; `config.json` is not included. That is why this example sets `--wandb.disable_artifact=true`: step 5 uploads the complete `$POLICY_ROOT` instead, and that Artifact is the one used for download, rollout lineage, aliases, and Registry promotion. `lerobot-wandb` does not wrap `lerobot-train` or upload checkpoints automatically.
+This is a normal LeRobot training run. The `--wandb.*` flags use LeRobot's built-in W&B integration to log the Run and metrics to `$WANDB_ENTITY/$WANDB_PROJECT`. LeRobot 0.6.1 can also upload checkpoint Artifacts. A standard checkpoint Artifact contains the weights. It leaves out `config.json` and the rest of the policy directory. This example sets `--wandb.disable_artifact=true`, and step 5 uploads the complete `$POLICY_ROOT`. Download, rollout lineage, aliases, and Registry promotion use that Artifact. `lerobot-wandb` does not wrap `lerobot-train` or upload checkpoints automatically.
 
 To resume from the saved training configuration:
 
@@ -330,13 +330,13 @@ lerobot-wandb model promote \
   --registry-collection "$POLICY_NAME"
 ```
 
-Promotion moves aliases and can add a Registry link. It does not upload model bytes. Promote the exact model version that was evaluated rather than re-uploading a downloaded directory as a new version.
+Promotion moves aliases and can add a Registry link. It does not upload model bytes. Promote the model version that was evaluated. Uploading the downloaded directory again would create a new version.
 
 ## Compare a held-out SO-101 demonstration during GR00T training
 
-At each chosen training step, replay the recorded arm and gripper on the left and the model's predicted joint targets on the right. Both panels use the same camera and episode clock. The trainer logs one MP4 as `valid/trajectory_video` in its active W&B run beside the training metrics.
+At a chosen training step, the video shows the recorded SO-101 on the left and that step's GR00T prediction on the right. The episode, viewpoint, and playback speed stay the same. On the training Run, open `valid/trajectory_video` to see the motion next to the loss at that step.
 
-This path is optional and separate from `lerobot-train`. Setup, the local preview command, and the GR00T Trainer callback are in the [N1.5 and N1.7 guide](./examples/groot/README.md).
+This step is outside the `lerobot-train` flow. Episode and joint setup, a preview of a saved checkpoint, and logging during training are in the [N1.5 and N1.7 guide](./examples/groot/README.md).
 
 ## What gets stored where
 
@@ -347,7 +347,7 @@ This path is optional and separate from `lerobot-train`. Setup, the local previe
 | Training metrics | W&B Run created by `lerobot-train` in `$WANDB_PROJECT` |
 | Trained policy | local checkpoint, then a W&B `model` Artifact |
 | Evaluation episodes | local rollout directory, then a W&B `rollout` Artifact |
-| GR00T holdout video | `valid/trajectory_video` on the active training Run |
+| GR00T comparison video | `valid/trajectory_video` on the active training Run |
 | Dataset → model trace | dataset reference plus local training configuration |
 | Model → rollout trace | rollout Run input edge plus rollout Artifact metadata |
 
@@ -355,7 +355,7 @@ This path is optional and separate from `lerobot-train`. Setup, the local previe
 
 The historical LeRobot fork included companion-specific W&B Artifact behavior inside the training path. This repository does not reproduce those hooks. Upstream LeRobot's native `--wandb.*` training logger still works normally.
 
-The optional GR00T holdout video sits outside that boundary. Register `HoldoutVideoCallback` on NVIDIA GR00T's Trainer. It does not wrap `lerobot-train`, and the MP4 is logged as Run media (`valid/trajectory_video`) rather than uploaded as a model Artifact.
+The GR00T comparison video is not in the list below. Register `HoldoutVideoCallback` on NVIDIA GR00T's Trainer, and the training Run stores the MP4 at `valid/trajectory_video`. This callback does not wrap `lerobot-train`. The MP4 is not a model Artifact.
 
 In particular, this companion does not:
 
@@ -373,7 +373,7 @@ In particular, this companion does not:
 - **Preview encoding is unavailable:** add `--no-preview` to `dataset upload`. Canonical Artifact files are unaffected.
 - **Preview media exceeds the budget:** reduce the preview selection, use `--no-preview`, or use `--force-preview-budget` in a non-interactive environment when the measured size overage is intentional.
 - **An alias now points to a different version:** use the resolved immutable `vN` reference for training records, rollout lineage, and promotion.
-- **A model cannot be linked to Registry:** check that the directory contains a complete deployable policy rather than only an adapter.
+- **A model cannot be linked to Registry:** check that the directory contains a complete deployable policy. An adapter alone is not enough.
 - **A command differs from this README:** treat `lerobot-wandb --help`, the subcommand `--help`, and `pyproject.toml` as the command reference for the installed release.
 
 ## Development

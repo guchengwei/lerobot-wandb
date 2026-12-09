@@ -6,11 +6,11 @@
 
 ![LeRobot と W&B のワークフロー](./assets/wandb-workflow-overview-ja.jpg)
 
-この図は LeRobot と W&B を組み合わせた全体の流れを示しています。`lerobot-wandb` が担当するのは、記録・学習・ロールアウトの前後で Artifact を扱う部分です。ロボットを動かすコマンドは LeRobot の標準コマンドをそのまま使います。任意の GR00T 向け機能として、[後述](#gr00tの学習中にお手本と予測を見比べる)のとおり、学習 Run に SO-101 の左右比較動画を記録できます。この動画は Artifact ではなく Run のメディアです。
+この図は LeRobot と W&B を組み合わせた全体の流れを示しています。`lerobot-wandb` が担当するのは、記録・学習・ロールアウトの前後で Artifact を扱う部分です。ロボットを動かすコマンドは LeRobot の標準コマンドをそのまま使います。GR00T の学習では、この図の外で、SO-101 のお手本と予測を左右に並べた動画を学習 Run に残せます。手順は[GR00Tの学習中にお手本と予測を見比べる](#gr00tの学習中にお手本と予測を見比べる)にあります。
 
 ## 役割
 
-`lerobot-wandb` は、既存の LeRobot 環境に追加して使います。LeRobot の処理をラップするのではなく、ローカルディレクトリと W&B Artifact の間をつなぎます。
+`lerobot-wandb` は、既存の LeRobot 環境に追加して使います。担当は、ローカルディレクトリと W&B Artifact の受け渡しです。LeRobot の処理自体はラップしません。
 
 主な機能は次のとおりです。
 
@@ -20,7 +20,7 @@
 - 指定した Artifact 参照と、実際に解決された不変のバージョン参照を記録する
 - ロールアウト結果を、評価に使ったモデルバージョンへ紐付ける
 - 評価済みモデルを alias または W&B Registry で昇格する
-- 学習から取り分けた SO-101 の 1 エピソードと、GR00T N1.5 または N1.7 の予測を並べた動画を学習 Run に記録する
+- 取り分けておいた SO-101 の 1 エピソードと、GR00T N1.5 または N1.7 の予測を左右に並べ、その動画を学習 Run に残す
 
 パッケージの所有範囲は明確に分けています。`lerobot-wandb` は LeRobot 本体とは別の Python パッケージであり、LeRobot のネイティブプラグインではありません。
 
@@ -38,9 +38,9 @@
 | モデルのアップロード／ダウンロード／昇格 | `lerobot-wandb model ...` | `lerobot-wandb` |
 | ロボット上でのポリシー実行 | `lerobot-rollout` | LeRobot |
 | ロールアウト結果の公開 | `lerobot-wandb rollout upload` | `lerobot-wandb` |
-| 評価用 SO-101 エピソードで GR00T チェックポイントをプレビューする | `lerobot-wandb groot video` | `lerobot-wandb` |
+| 取り分けた SO-101 で GR00T のチェックポイントを動画にする | `lerobot-wandb groot video` | `lerobot-wandb` |
 
-両者の受け渡しはローカルディレクトリを介して行います。W&B が関与するのは完成した Artifact の保存・取得だけで、ロボットの制御ループには入りません。
+両者の受け渡しはローカルディレクトリです。W&B は完成した Artifact の保存と取得に使います。ロボットの制御ループには入りません。
 
 ## 動作条件
 
@@ -153,7 +153,7 @@ lerobot-wandb model upload \
   --alias candidate
 ```
 
-学習 Run とメトリクスは LeRobot 標準の W&B 連携で記録します。LeRobot 0.6.1 には checkpoint を W&B Artifact として保存する機能もありますが、通常の checkpoint Artifact は後の手順で使う完全なポリシーディレクトリではありません。この例ではその保存を無効にし、代わりに `$POLICY_ROOT` 全体を `lerobot-wandb model upload` で公開します。
+学習 Run とメトリクスは LeRobot 標準の W&B 連携で記録します。LeRobot 0.6.1 は checkpoint を W&B Artifact としても保存できます。その Artifact は checkpoint のスナップショットです。後の手順で使うのは、ポリシーディレクトリ一式です。この例では checkpoint の保存を止め、`$POLICY_ROOT` 全体を `lerobot-wandb model upload` で公開します。
 
 checkpoint の配置はポリシーと学習設定で変わります。アップロード前に LeRobot の実際の出力先を確認してください。
 
@@ -248,7 +248,7 @@ lerobot-train \
   --policy.push_to_hub=false
 ```
 
-ここは通常の LeRobot の学習処理です。`--wandb.*` は LeRobot 標準の W&B 連携で、学習 Run とメトリクスを `$WANDB_ENTITY/$WANDB_PROJECT` に記録します。LeRobot 0.6.1 は checkpoint Artifact も W&B にアップロードできます。ただし通常の checkpoint Artifact に含まれるのは重みだけで、`config.json` を含む完全なポリシーディレクトリではありません。そこでこの例では `--wandb.disable_artifact=true` でそのアップロードを止め、次の手順で `$POLICY_ROOT` 全体を `lerobot-wandb model upload` に渡します。以後のダウンロード、ロールアウトの lineage、alias、Registry への登録には、こちらの Artifact を使います。`lerobot-wandb` は `lerobot-train` をラップせず、学習完了時にモデルを自動公開することもありません。
+ここは通常の LeRobot の学習処理です。`--wandb.*` は LeRobot 標準の W&B 連携で、学習 Run とメトリクスを `$WANDB_ENTITY/$WANDB_PROJECT` に記録します。LeRobot 0.6.1 は checkpoint Artifact も W&B にアップロードできます。通常の checkpoint Artifact に入るのは重みです。`config.json` を含むポリシーディレクトリ全体は入りません。この例では `--wandb.disable_artifact=true` でそのアップロードを止め、次の手順で `$POLICY_ROOT` 全体を `lerobot-wandb model upload` に渡します。以後のダウンロード、ロールアウトの lineage、alias、Registry への登録には、この Artifact を使います。`lerobot-wandb` は `lerobot-train` をラップせず、学習完了時にモデルを自動公開することもありません。
 
 保存済みの学習設定から再開する場合:
 
@@ -334,9 +334,9 @@ lerobot-wandb model promote \
 
 ## GR00Tの学習中にお手本と予測を見比べる
 
-指定した学習ステップごとに、左にお手本のSO-101、右にその時点のGR00Tが予測したSO-101を並べた動画を記録できます。毎回同じ評価エピソードを使い、視点と再生速度をそろえます。W&Bでは学習中のRunの `valid/trajectory_video` を開くと、lossと同じ学習ステップで動きを見比べられます。
+指定した学習ステップで、左にお手本の SO-101、右にその時点の GR00T の予測を並べた動画を残せます。エピソード、視点、再生速度は毎回同じです。W&B の学習 Run で `valid/trajectory_video` を開くと、loss と同じ学習ステップの動きが見られます。
 
-これは `lerobot-train` とは別の任意機能です。設定、手元でのプレビュー、GR00T の Trainer へのコールバック登録は [N1.5・N1.7の手順](./examples/groot/README.ja.md) にまとめています。
+`lerobot-train` の流れには入っていません。エピソードと関節の設定、保存済みチェックポイントのプレビュー、学習中の記録は [N1.5・N1.7 の手順](./examples/groot/README.ja.md) に書いてあります。
 
 ## 保存されるもの
 
@@ -347,7 +347,7 @@ lerobot-wandb model promote \
 | 学習メトリクス | `lerobot-train` が `$WANDB_PROJECT` に作成する W&B Run |
 | 学習済みポリシー | ローカル checkpoint → W&B `model` Artifact |
 | 評価エピソード | ローカルのロールアウトディレクトリ → W&B `rollout` Artifact |
-| GR00T の holdout 動画 | 学習中の W&B Run の `valid/trajectory_video` |
+| GR00T の比較動画 | 学習中の W&B Run の `valid/trajectory_video` |
 | データセットからモデルまでの記録 | データセット参照とローカル学習設定 |
 | モデルからロールアウトまでの記録 | rollout Run input edge と rollout Artifact metadata |
 
@@ -355,7 +355,7 @@ lerobot-wandb model promote \
 
 以前の LeRobot fork には、学習処理の内部へ companion 固有の W&B Artifact 処理を組み込む機能がありました。このリポジトリでは、そのフックは再実装していません。upstream LeRobot 標準の `--wandb.*` による学習ログはそのまま利用できます。
 
-GR00T の holdout 動画は、この境界とは別の任意機能です。NVIDIA GR00T の Trainer に `HoldoutVideoCallback` を登録して使います。`lerobot-train` はラップせず、動画はモデル Artifact ではなく学習 Run の `valid/trajectory_video` として記録します。
+GR00T の比較動画は、次の一覧には入っていません。NVIDIA GR00T の Trainer に `HoldoutVideoCallback` を登録すると、学習 Run の `valid/trajectory_video` に MP4 が残ります。`lerobot-train` はラップせず、モデル Artifact にも入りません。
 
 具体的には、次のことは行いません。
 
@@ -366,7 +366,7 @@ GR00T の holdout 動画は、この境界とは別の任意機能です。NVIDI
 - LeRobot を monkey-patch する、または `lerobot` パッケージ内へファイルを追加する
 - ストリーミングレコーダーやデプロイメントコントローラーとして動作する
 
-LeRobot 側の役割をここまでに限定することで、通常の upstream LeRobot 環境へ安全に追加できます。
+この範囲に留めてあるので、通常の upstream LeRobot 環境へ追加しても LeRobot 本体は変わりません。
 
 ## トラブルシューティング
 
@@ -375,7 +375,7 @@ LeRobot 側の役割をここまでに限定することで、通常の upstream
 - **プレビューのエンコードが使えない:** `dataset upload` に `--no-preview` を付けます。元の Artifact ファイルには影響しません。
 - **プレビュー容量が上限を超える:** 対象エピソードを減らす、`--no-preview` を使う、または非対話環境で意図した超過なら `--force-preview-budget` を指定します。
 - **alias の参照先が変わった:** 学習記録、ロールアウトの lineage、昇格には解決済みの `vN` 参照を使ってください。
-- **Registry に link できない:** adapter-only ではなく、デプロイ可能な自己完結したポリシーが揃っているか確認してください。
+- **Registry に link できない:** デプロイできる自己完結したポリシーが揃っているか確認してください。adapter だけでは足りません。
 - **README と実際のコマンドが異なる:** インストール済み release では `lerobot-wandb --help`、各 subcommand の `--help`、`pyproject.toml` をコマンド仕様として確認してください。
 
 ## 開発
