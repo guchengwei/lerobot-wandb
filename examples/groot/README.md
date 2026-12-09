@@ -1,5 +1,7 @@
 # Compare recorded and predicted SO-101 movement
 
+[日本語](./README.ja.md)
+
 The left arm and gripper replay measured joint positions from one episode held out of training. On the right, GR00T receives the camera images, task instruction and joint state from that episode. The video plays each decoded action chunk in sequence and queries the policy again with recorded observations at the next chunk boundary.
 
 ### 1. Configure the episode and joint units once

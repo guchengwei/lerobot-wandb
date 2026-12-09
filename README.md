@@ -6,7 +6,7 @@
 
 ![LeRobot and W&B workflow overview](./assets/wandb-workflow-overview-en.jpg)
 
-The diagram shows the full LeRobot and W&B workflow. `lerobot-wandb` handles the Artifact steps around recording, training, and rollout; the robot-facing commands remain standard LeRobot commands.
+The diagram shows the full LeRobot and W&B workflow. `lerobot-wandb` handles the Artifact steps around recording, training, and rollout; the robot-facing commands remain standard LeRobot commands. An optional GR00T path, [documented below](#compare-a-held-out-so-101-demonstration-during-gr00t-training), logs a side-by-side SO-101 video on the training Run. That video is Run media, not an Artifact step in this diagram.
 
 ## What it is
 
@@ -18,8 +18,9 @@ It can:
 - validate local directories before upload and after download;
 - create browser-playable review previews without changing canonical video files;
 - record both requested Artifact references and the immutable versions they resolve to;
-- attach rollout results to the model version used for evaluation; and
-- promote an evaluated model with aliases or a W&B Registry link.
+- attach rollout results to the model version used for evaluation;
+- promote an evaluated model with aliases or a W&B Registry link; and
+- compare a held-out SO-101 demonstration with GR00T N1.5 or N1.7 predictions and log that video on the training Run.
 
 LeRobot and `lerobot-wandb` own different parts of the workflow. `lerobot-wandb` is a separate distribution, not a native LeRobot plugin:
 
@@ -37,6 +38,7 @@ LeRobot continues to own robot control, recording, training, and policy executio
 | Upload, download, or promote a model | `lerobot-wandb model ...` | `lerobot-wandb` |
 | Run a policy on the robot | `lerobot-rollout` | LeRobot |
 | Publish rollout results | `lerobot-wandb rollout upload` | `lerobot-wandb` |
+| Preview a GR00T checkpoint on a held-out SO-101 episode | `lerobot-wandb groot video` | `lerobot-wandb` |
 
 The handoff between the two tools is a local directory. W&B stores completed Artifacts; it is not part of the robot control loop.
 
@@ -330,6 +332,12 @@ lerobot-wandb model promote \
 
 Promotion moves aliases and can add a Registry link. It does not upload model bytes. Promote the exact model version that was evaluated rather than re-uploading a downloaded directory as a new version.
 
+## Compare a held-out SO-101 demonstration during GR00T training
+
+At each chosen training step, replay the recorded arm and gripper on the left and the model's predicted joint targets on the right. Both panels use the same camera and episode clock. The trainer logs one MP4 as `valid/trajectory_video` in its active W&B run beside the training metrics.
+
+This path is optional and separate from `lerobot-train`. Setup, the local preview command, and the GR00T Trainer callback are in the [N1.5 and N1.7 guide](./examples/groot/README.md).
+
 ## What gets stored where
 
 | Item | Location |
@@ -339,12 +347,17 @@ Promotion moves aliases and can add a Registry link. It does not upload model by
 | Training metrics | W&B Run created by `lerobot-train` in `$WANDB_PROJECT` |
 | Trained policy | local checkpoint, then a W&B `model` Artifact |
 | Evaluation episodes | local rollout directory, then a W&B `rollout` Artifact |
+| GR00T holdout video | `valid/trajectory_video` on the active training Run |
 | Dataset → model trace | dataset reference plus local training configuration |
 | Model → rollout trace | rollout Run input edge plus rollout Artifact metadata |
 
 ## What this companion does not do
 
-The historical LeRobot fork included companion-specific W&B Artifact behavior inside the training path. This repository does not reproduce those hooks. Upstream LeRobot's native `--wandb.*` training logger still works normally. In particular, this companion does not:
+The historical LeRobot fork included companion-specific W&B Artifact behavior inside the training path. This repository does not reproduce those hooks. Upstream LeRobot's native `--wandb.*` training logger still works normally.
+
+The optional GR00T holdout video sits outside that boundary. Register `HoldoutVideoCallback` on NVIDIA GR00T's Trainer. It does not wrap `lerobot-train`, and the MP4 is logged as Run media (`valid/trajectory_video`) rather than uploaded as a model Artifact.
+
+In particular, this companion does not:
 
 - accept a W&B Artifact reference directly inside `lerobot-train`;
 - materialize a dataset from inside the training command;
@@ -374,12 +387,6 @@ uv pip install --python .venv/bin/python -e '.[test]'
 ```
 
 LeRobot-dependent tests are skipped when LeRobot is absent. Compatibility CI installs supported upstream releases before running those tests. Build checks also verify that the wheel owns only `lerobot_wandb/*` and the `lerobot-wandb` console entry point.
-
-## Compare a held-out SO-101 demonstration during GR00T training
-
-At each chosen training step, replay the recorded arm and gripper on the left and the model's predicted joint targets on the right. Both panels use the same camera and episode clock. The trainer logs one MP4 as `valid/trajectory_video` in its active W&B run beside the training metrics.
-
-[Set up and preview the video for N1.5 or N1.7](./examples/groot/README.md).
 
 ## Migration history
 
