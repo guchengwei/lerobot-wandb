@@ -7,6 +7,20 @@ from lerobot_wandb.cli import build_parser
 from lerobot_wandb.groot.video import _joints, _predict
 
 
+def test_groot_help_describes_the_side_by_side_preview(capsys):
+    assert "held-out SO-101" in build_parser().format_help()
+
+    with pytest.raises(SystemExit) as exc:
+        build_parser().parse_args(["groot", "--help"])
+    assert exc.value.code == 0
+    assert "side-by-side MP4" in capsys.readouterr().out
+
+    with pytest.raises(SystemExit) as exc:
+        build_parser().parse_args(["groot", "video", "--help"])
+    assert exc.value.code == 0
+    assert "native GR00T environment" in capsys.readouterr().out
+
+
 def test_preview_arguments():
     args = build_parser().parse_args(
         [

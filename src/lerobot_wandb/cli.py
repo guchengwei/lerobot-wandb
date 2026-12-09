@@ -712,7 +712,9 @@ def _add_download_args(parser: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="lerobot-wandb", description="Move LeRobot datasets and models to/from W&B Artifacts."
+        prog="lerobot-wandb",
+        description="Move LeRobot datasets and models to/from W&B Artifacts. "
+        "Optionally render a held-out SO-101 video for GR00T.",
     )
     parser.add_argument(
         "--allow-unsupported-lerobot",
@@ -839,9 +841,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     from .groot.video import add_video_arguments
 
-    groot = resource_subparsers.add_parser("groot", help="Visualize GR00T imitation learning.")
+    groot = resource_subparsers.add_parser(
+        "groot", help="Compare a held-out SO-101 episode with GR00T predictions."
+    )
     video = groot.add_subparsers(dest="action", required=True).add_parser(
-        "video", help="Preview one checkpoint."
+        "video", help="Render one saved checkpoint as a side-by-side MP4."
     )
     add_video_arguments(video)
     video.add_argument(

@@ -244,6 +244,28 @@ def test_materialized_data_requires_a_completed_artifact_download():
         assert marker in japanese, marker
 
 
+def test_readmes_surface_the_optional_groot_holdout_video():
+    english = (REPO_ROOT / "README.md").read_text()
+    japanese = (REPO_ROOT / "README.ja.md").read_text()
+    for text in (english, japanese):
+        assert "lerobot-wandb groot video" in text
+        assert "valid/trajectory_video" in text
+        assert "HoldoutVideoCallback" in text
+    assert "](./examples/groot/README.md)" in english
+    assert "](./examples/groot/README.ja.md)" in japanese
+    assert (REPO_ROOT / "examples/groot/README.md").is_file()
+    assert (REPO_ROOT / "examples/groot/README.ja.md").is_file()
+    assert english.index("## Compare a held-out SO-101 demonstration during GR00T training") < english.index(
+        "## What gets stored where"
+    )
+    assert japanese.index("## GR00Tの学習中にお手本と予測を見比べる") < japanese.index("## 保存されるもの")
+    assert (
+        "## Compare a held-out SO-101 demonstration during GR00T training"
+        not in english.split("## Development", 1)[1]
+    )
+    assert "## GR00Tの学習中にお手本と予測を見比べる" not in japanese.split("## 開発", 1)[1]
+
+
 def test_overview_and_companion_boundaries_are_explicit():
     english = (REPO_ROOT / "README.md").read_text()
     japanese = (REPO_ROOT / "README.ja.md").read_text()
